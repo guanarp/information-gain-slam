@@ -4,7 +4,7 @@
   <name>ig_slam_exploration</name>
   <version>0.1.0</version>
   <description>Shared autonomous exploration infrastructure for Information Gain SLAM.</description>
-  <maintainer email="jr4645@columbia.edu">Jose Rios</maintainer>
+  <maintainer email="jcr2237@columbia.edu">Jose Rios</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_python</buildtool_depend>

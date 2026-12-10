@@ -16,7 +16,7 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='Jose Rios',
-    maintainer_email='jr4645@columbia.edu',
+    maintainer_email='jcr2237@columbia.edu',
     description='Shared autonomous exploration infrastructure for Information Gain SLAM.',
     license='MIT',
     tests_require=['pytest'],

@@ -9,7 +9,6 @@ Publishes:
 """
 
 import math
-import sys
 from typing import Optional, Tuple
 
 from geometry_msgs.msg import Pose, PoseStamped
@@ -17,11 +16,11 @@ from nav_msgs.msg import Odometry, Path
 import numpy as np
 import rclpy
 from rclpy.node import Node
-from rclpy.parameter import Parameter
 from std_msgs.msg import Float64
 from tf2_msgs.msg import TFMessage
 import tf_transformations as tft
 
+from ig_slam_bringup.ros_utils import default_sim_time_overrides
 from ig_slam_bringup.slam_pose_node import should_append_path_pose
 
 
@@ -59,11 +58,9 @@ class GroundTruthPoseNode(Node):
     """Republishes Gazebo ground-truth robot pose, aligned path, and travel distance."""
 
     def __init__(self) -> None:
-        has_override = any(
-            arg == '--params-file' or 'use_sim_time' in arg for arg in sys.argv
+        super().__init__(
+            'ground_truth_pose_node', parameter_overrides=default_sim_time_overrides()
         )
-        overrides = None if has_override else [Parameter('use_sim_time', Parameter.Type.BOOL, True)]
-        super().__init__('ground_truth_pose_node', parameter_overrides=overrides)
 
         self.declare_parameter('robot_name', 'waffle_pi')
         self.declare_parameter('input_topic', '/gazebo/dynamic_poses')

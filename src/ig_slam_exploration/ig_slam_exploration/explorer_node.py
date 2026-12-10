@@ -3,7 +3,6 @@
 
 import json
 import math
-import sys
 import time
 from typing import Any, List, Optional, Sequence, Tuple
 
@@ -18,7 +17,6 @@ import numpy as np
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
-from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Float64, String
 import tf2_ros
@@ -28,6 +26,7 @@ from ig_slam_bringup.experiment_config import (
     default_experiment_config_path,
     load_experiment_config,
 )
+from ig_slam_bringup.ros_utils import default_sim_time_overrides
 from ig_slam_exploration.blacklist import GoalBlacklist
 from ig_slam_exploration.grid_utils import compute_path_length, is_valid_path_endpoint
 from ig_slam_exploration.policy_interface import (
@@ -67,11 +66,6 @@ def classify_plan_result(
     return ('infra_error', None)
 
 
-def _default_sim_time_overrides() -> Optional[list]:
-    has_override = any(arg == '--params-file' or 'use_sim_time' in arg for arg in sys.argv)
-    return None if has_override else [Parameter('use_sim_time', Parameter.Type.BOOL, True)]
-
-
 class ExplorerNode(Node):
     """Coordinates map/TF readiness, policy selection, path validation, and Nav2 execution."""
 
@@ -79,7 +73,7 @@ class ExplorerNode(Node):
     _BASE_FRAME = 'base_footprint'
 
     def __init__(self) -> None:
-        super().__init__('explorer_node', parameter_overrides=_default_sim_time_overrides())
+        super().__init__('explorer_node', parameter_overrides=default_sim_time_overrides())
 
         self.declare_parameter('experiment_config', default_experiment_config_path())
         cfg_path = self.get_parameter('experiment_config').get_parameter_value().string_value

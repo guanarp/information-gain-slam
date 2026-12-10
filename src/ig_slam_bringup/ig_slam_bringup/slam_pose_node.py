@@ -2,16 +2,16 @@
 """Publish SLAM estimated robot pose and trajectory path from TF (map -> base_footprint)."""
 
 import math
-import sys
 from typing import Optional, Tuple
 
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path
 import rclpy
 from rclpy.node import Node
-from rclpy.parameter import Parameter
 import tf2_ros
 import tf_transformations as tft
+
+from ig_slam_bringup.ros_utils import default_sim_time_overrides
 
 
 def shortest_angular_diff(a: float, b: float) -> float:
@@ -34,21 +34,11 @@ def should_append_path_pose(
     return math.hypot(x - lx, y - ly) >= min_step_m or shortest_angular_diff(yaw, lyaw) >= min_yaw_rad
 
 
-def _default_sim_time_overrides() -> Optional[list]:
-    """Default use_sim_time to True for standalone runs without launch/CLI overrides."""
-    has_override = any(
-        arg == '--params-file' or 'use_sim_time' in arg for arg in sys.argv
-    )
-    if has_override:
-        return None
-    return [Parameter('use_sim_time', Parameter.Type.BOOL, True)]
-
-
 class SlamPoseNode(Node):
     """Samples map -> base_footprint TF at 10 Hz and publishes /slam/pose and /slam/path."""
 
     def __init__(self) -> None:
-        super().__init__('slam_pose_node', parameter_overrides=_default_sim_time_overrides())
+        super().__init__('slam_pose_node', parameter_overrides=default_sim_time_overrides())
 
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('base_frame', 'base_footprint')

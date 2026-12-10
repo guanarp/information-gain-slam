@@ -4,40 +4,43 @@ Working reference for what remains in the project (per [`doc/proposal.pdf`](prop
 
 ## 1. Current Status
 
-**Completed (`ig_slam_bringup`):**
+**Completed (`ig_slam_bringup`, `ig_slam_exploration`, `ig_slam_eval`):**
 - Dockerized ROS 2 Jazzy + Gazebo Harmonic environment (`docker/turtlebot3.env`, localhost-only CycloneDDS + `GZ_IP=127.0.0.1`).
-- TurtleBot3 Waffle Pi simulation (`sim.launch.py`) on `turtlebot3_house` (`world:=house`) and `turtlebot3_world` (`world:=world`).
-- Online async `slam_toolbox` (`slam.launch.py`) publishing `/map` (0.05 m/cell) and `map -> odom` TF.
+- TurtleBot3 Waffle Pi simulation (`sim.launch.py`) on `turtlebot3_house` (`world:=house`) and `turtlebot3_world` (`world:=world`), parameterized by `config/experiment.yaml`.
+- Online async `slam_toolbox` (`slam.launch.py`) publishing `/map` (0.05 m/cell) and `map -> odom` TF, plus `slam_pose_node` (`base.launch.py`) publishing 10 Hz TF-timestamped `/slam/pose` and `/slam/path`.
 - Trimmed Nav2 stack (`navigation.launch.py`) tuned for Waffle Pi (`robot_radius: 0.22 m`, `allow_unknown: true`, `track_unknown_space: true`).
 - Ground-truth evaluation publisher (`ground_truth_pose_node`) providing `/ground_truth/pose`, `/ground_truth/odom`, `/ground_truth/path`, and `/ground_truth/distance_traveled`.
+- Shared exploration orchestrator (`ig_slam_exploration` / `explorer_node`).
+- Experiment data logger (`ig_slam_eval` / `eval_logger_node`).
 - End-to-end headless smoke test (`./scripts/run_smoke_test.sh`).
 
 ## 2. Remaining Work
 
 1. **Frontier Detection**
-   - Subscribe to `/map`, detect free cells (`0`) adjacent to unknown cells (`-1`), cluster connected frontier cells, filter out small/noisy clusters, and compute safe candidate viewpoints (pulled slightly into free space to respect Waffle Pi's `0.22 m` radius).
-2. **Exploration Policies (to Compare)**
-   - **Nearest Frontier (Baseline):** select the reachable frontier with minimum travel cost $d(f)$.
+   - Implement `candidate_generator(ctx)` using `ctx.map_msg`: detect free cells and unknown cells, cluster connected frontier cells, filter out small/noisy clusters, and compute safe candidate(s) viewpoints considering Waffle Pi's `0.22 m` radius.
+2. **Exploration Policies**
+   - **Random Walk:** sample collision-free goals directly from `/map` without frontier detection.
+   - **Random Frontier:** pick uniformly at random among reachable frontier candidates.
+   - **Nearest Frontier:** select the reachable frontier with minimum travel cost $d(f)$.
    - **Information Gain:** estimate expected newly observable unknown area $\widehat{IG}(f)$ from each candidate via 2D raycasting (up to Waffle Pi's `3.5 m` LiDAR range, terminating at occupied cells `100`), and rank candidates via:
 
      $$U(f) = \frac{\widehat{IG}(f)}{d(f) + \varepsilon}$$
 
-3. **Exploration Executive (Control Loop)**
-   - Dispatch the selected frontier goal to Nav2, monitor progress, cancel/re-select when a goal is reached, timed out, or already explored, blacklist unreachable/failed frontiers, and terminate when no valid frontiers remain (or a time/distance budget is reached).
-4. **Probabilistic Localization & Mapping Hook (as Scoped by the Team)**
+3. **Probabilistic Localization & Mapping Hook (as Scoped by the Team)**
    - Either build on `slam_toolbox` (`/map`, `map -> odom`, `/pose` with covariance) or plug in a custom probabilistic localization/occupancy-grid node by launching `base.launch.py enable_slam:=false` and publishing the same `/map` + `map -> odom` interface.
-5. **Evaluation & Benchmarking**
-   - Run matched trials of both policies on `world:=house` and `world:=world` (same initial pose/conditions) and log:
-     - **Map coverage:** known cells / $\text{m}^2$ vs. time and vs. travel distance.
-     - **Travel distance:** `/ground_truth/distance_traveled`.
-     - **Localization accuracy (ATE):** `map -> base_footprint` TF vs. `/ground_truth/path`.
-     - **Decision latency:** per-step compute time for nearest-frontier vs. information-gain scoring.
-6. **Optional Extension**
-   - Learned map prediction (MapEx-inspired) to infer structure in unknown space prior to raycasting.
+4. **Evaluation & Benchmarking**
+   - Run matched trials of policies on `world:=house` and `world:=world` and implement offline analysis for:
+     - **Map coverage:** `observed_area_m2` from `metrics.csv` vs. time and vs. `distance_traveled_m`.
+     - **Travel distance:** `distance_traveled_m` (`/ground_truth/distance_traveled`).
+     - **Localization accuracy using ATE / RPE:** timestamp-associated `estimated_trajectory.csv` vs. `ground_truth.csv` after trajectory alignment.
+     - **Decision latency:** `latency_ms` from `decisions.csv`.
+5. **Nice-to-Have Backlog (Outside Current Scope)**
+   - Probabilistic raycasting that accounts for possible occlusion by unknown obstacles considering distance.
+   - Discounted multistep exploration policy inspired by reinforcement learning.
 
-## 3. Integrating the Exploration Policy into This Stack
+## 3. Package Architecture & ROS 2 Interfaces
 
-Add a separate ROS 2 package alongside `ig_slam_bringup` — e.g., `src/ig_slam_exploration/` (and optionally `src/ig_slam_eval/` for logging/plotting) — keeping the base bringup decoupled.
+Exploration and evaluation live in dedicated packages alongside `ig_slam_bringup`: `src/ig_slam_exploration/` and `src/ig_slam_eval/`, keeping the base bringup decoupled.
 
 ```text
 ig_slam_bringup (base.launch.py)                 ig_slam_exploration
@@ -48,7 +51,7 @@ ig_slam_bringup (base.launch.py)                 ig_slam_exploration
 │ Nav2 planner_server                 │◀─action─▶│ Policy Scorer                    │
 │   /compute_path_to_pose (optional)  │  d(f)    │   nearest  OR  IG(f)/(d(f)+eps)  │
 │                                     │          │            │                     │
-│ Nav2 bt_navigator                   │◀─action──│ Exploration Executive            │
+│ Nav2 bt_navigator                   │◀─action──│ Exploration Orchestrator         │
 │   /navigate_to_pose                 │  goal    │   dispatch / cancel / blacklist  │
 │                                     │          └──────────────────────────────────┘
 │ ground_truth_pose_node              │──/ground_truth/{path,distance_traveled}──▶ Eval Logger

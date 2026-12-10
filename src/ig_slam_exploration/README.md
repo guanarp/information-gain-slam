@@ -18,7 +18,7 @@ Optional overrides: `policy_seed:=42`, `experiment_duration_sec:=300.0`, `goal_t
 
 ## 2. Add a New Policy (2 Patterns)
 
-Add your policy function (or import it from a new file in `ig_slam_exploration/`) and register it in `POLICIES` in [`ig_slam_exploration/policy_interface.py`](ig_slam_exploration/policy_interface.py).
+Add your policy module under `ig_slam_exploration/policies/` (with an `__init__.py`) and register it in `POLICIES` in [`ig_slam_exploration/policy_interface.py`](ig_slam_exploration/policy_interface.py).
 
 ### Pattern A: Direct goal selection (e.g., `random_walk`)
 
