@@ -115,6 +115,7 @@ Policies live under `src/ig_slam_exploration/ig_slam_exploration/policies/` and 
 
 AI coding assistance was used to help set up the base project infrastructure (Docker environment, Gazebo/ROS 2 bringup scaffolding, and configuration). The core active localization, frontier detection, and information-gain exploration policies are designed and implemented by the team.
 
+---
 I used AI coding assistance to help implement the shared exploration and evaluation infrastructure **orchestrators** after I defined the scope, architecture, and design requirements, while actively reviewing, modifying, cleaning up, and verifying the changes throughout.
 
-The exploration policies will be designed and implemented by hand under `src/ig_slam_exploration/ig_slam_exploration/policies/`. Jose Rios (`jcr2237`).
+The exploration policies will be designed and implemented by hand under `src/ig_slam_exploration/ig_slam_exploration/policies/` -- Jose Rios (`jcr2237`).
