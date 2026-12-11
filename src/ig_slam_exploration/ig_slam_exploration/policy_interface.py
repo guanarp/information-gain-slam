@@ -9,6 +9,9 @@ import numpy as np
 
 from ig_slam_exploration.grid_utils import grid_to_map
 
+from ig_slam_exploration.frontiers import generate_frontier_candidates
+from ig_slam_exploration.policies.nearest_frontier import nearest_frontier
+
 
 @dataclass
 class Candidate:
@@ -88,4 +91,8 @@ def temporary_goal_policy(ctx: ExplorationContext) -> Optional[Candidate]:
 
 POLICIES: Dict[str, PolicySpec] = {
     'temporary_goal': PolicySpec(select_goal=temporary_goal_policy),
+    'nearest_frontier': PolicySpec(
+        select_goal=nearest_frontier,
+        candidate_generator=generate_frontier_candidates,
+    ),
 }
