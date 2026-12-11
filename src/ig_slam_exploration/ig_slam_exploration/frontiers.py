@@ -1,14 +1,18 @@
+from __future__ import annotations
+
 from collections import deque, OrderedDict
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
-from ig_slam_exploration.policy_interface import (
-    ExplorationContext,
-    Candidate
-)
-
 from ig_slam_exploration.grid_utils import grid_to_map
+
+if TYPE_CHECKING:
+    from ig_slam_exploration.policy_interface import (
+        ExplorationContext,
+        Candidate,
+    )
 
 def detect_frontiers(grid: np.ndarray) -> np.ndarray:
     """Identify free space bordering unknown space.
@@ -122,6 +126,8 @@ def generate_frontier_candidates(
         min_clearance: float = 0.25,
 ) -> list[Candidate]:
     """Generate and return navigation candidates from frontier clusters"""
+
+    from ig_slam_exploration.policy_interface import Candidate
 
     map_msg = ctx.map_msg #data
     map_info = map_msg.info #h, w, res, orig
