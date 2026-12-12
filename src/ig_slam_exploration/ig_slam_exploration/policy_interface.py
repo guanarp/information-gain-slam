@@ -10,6 +10,7 @@ import numpy as np
 from ig_slam_exploration.frontiers import generate_frontier_candidates
 from ig_slam_exploration.grid_utils import grid_to_map
 from ig_slam_exploration.policies.random_frontier import random_frontier_policy
+from ig_slam_exploration.policies.random_walk import random_walk_policy
 
 
 @dataclass
@@ -92,6 +93,7 @@ def temporary_goal_policy(ctx: ExplorationContext) -> Optional[Candidate]:
 
 POLICIES: Dict[str, PolicySpec] = {
     'temporary_goal': PolicySpec(select_goal=temporary_goal_policy),
+    'random_walk': PolicySpec(select_goal=random_walk_policy),
     'random_frontier': PolicySpec(
         select_goal=random_frontier_policy,
         candidate_generator=generate_frontier_candidates,
