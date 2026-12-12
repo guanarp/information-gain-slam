@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections import deque, OrderedDict
 from typing import TYPE_CHECKING
 
@@ -124,8 +125,11 @@ def generate_frontier_candidates(
         ctx: ExplorationContext,
         min_cluster_size: int = 4,
         min_clearance: float = 0.25,
+        min_robot_distance: float = 0.30,
 ) -> list[Candidate]:
-    """Generate and return navigation candidates from frontier clusters"""
+    """Choose representatives from cells at least min_robot_distance meters away."""
+    if not math.isfinite(min_robot_distance) or min_robot_distance < 0.0:
+        raise ValueError("min_robot_distance must be finite and nonnegative.")
 
     from ig_slam_exploration.policy_interface import Candidate
 
@@ -142,6 +146,7 @@ def generate_frontier_candidates(
 
     candidates = []
 
+    too_close = 0
     robot_x, robot_y, _ = ctx.robot_pose
 
     for cluster in clusters:
@@ -164,6 +169,11 @@ def generate_frontier_candidates(
         for i,j in safe_cells:
             x, y = grid_to_map(i, j, map_info)
 
+            # Keep farther cells in this cluster eligible for the centroid calculation.
+            if math.hypot(x - robot_x, y - robot_y) < min_robot_distance:
+                too_close += 1
+                continue
+
             # Blacklist can split a cluster treat the remaining cells as a single cluster.
             # We can consider reclustering after filtering to generate a candidate
             # for each remaining connected component.
@@ -181,6 +191,10 @@ def generate_frontier_candidates(
 
         candidates.append(Candidate(x=x, y=y, yaw=yaw))
 
+    if ctx.frontier_stats is not None:
+        ctx.frontier_stats.update(
+            frontier_cells=sum(map(len, clusters)), clusters=len(clusters), too_close=too_close
+        )
     return candidates
         
 

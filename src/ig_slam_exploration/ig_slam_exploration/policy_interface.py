@@ -7,7 +7,9 @@ from typing import Callable, Dict, List, Optional, Tuple
 from nav_msgs.msg import OccupancyGrid
 import numpy as np
 
+from ig_slam_exploration.frontiers import generate_frontier_candidates
 from ig_slam_exploration.grid_utils import grid_to_map
+from ig_slam_exploration.policies.random_frontier import random_frontier_policy
 
 from ig_slam_exploration.frontiers import generate_frontier_candidates
 from ig_slam_exploration.policies.nearest_frontier import nearest_frontier
@@ -32,6 +34,8 @@ class ExplorationContext:
     rng: np.random.Generator
     is_blacklisted: Callable[[float, float], bool]
     candidates: List[Candidate] = field(default_factory=list)
+    # Optional per-generation counters for the executive's diagnostic log.
+    frontier_stats: Optional[Dict[str, int]] = None
 
 
 PolicyFn = Callable[[ExplorationContext], Optional[Candidate]]
@@ -93,6 +97,10 @@ POLICIES: Dict[str, PolicySpec] = {
     'temporary_goal': PolicySpec(select_goal=temporary_goal_policy),
     'nearest_frontier': PolicySpec(
         select_goal=nearest_frontier,
+        candidate_generator=generate_frontier_candidates,
+    ),
+    'random_frontier': PolicySpec(
+        select_goal=random_frontier_policy,
         candidate_generator=generate_frontier_candidates,
     ),
 }
