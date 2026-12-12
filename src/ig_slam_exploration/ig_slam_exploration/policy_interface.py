@@ -10,8 +10,6 @@ import numpy as np
 from ig_slam_exploration.frontiers import generate_frontier_candidates
 from ig_slam_exploration.grid_utils import grid_to_map
 from ig_slam_exploration.policies.random_frontier import random_frontier_policy
-
-from ig_slam_exploration.frontiers import generate_frontier_candidates
 from ig_slam_exploration.policies.nearest_frontier import nearest_frontier
 
 
