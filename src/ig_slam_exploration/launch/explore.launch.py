@@ -38,6 +38,11 @@ def generate_launch_description():
             description='Per-goal navigation timeout override in seconds (-1 = use experiment_config).',
         ),
         DeclareLaunchArgument(
+            'frontier_diagnostics',
+            default_value='false',
+            description='Log frontier generation, reachability and selected goal geometry.',
+        ),
+        DeclareLaunchArgument(
             'max_goals',
             default_value='0',
             description='Optional max succeeded goals limit (0 = unlimited).',
@@ -66,6 +71,9 @@ def generate_launch_description():
                     ),
                     'goal_timeout_sec': ParameterValue(
                         LaunchConfiguration('goal_timeout_sec'), value_type=float
+                    ),
+                    'frontier_diagnostics': ParameterValue(
+                        LaunchConfiguration('frontier_diagnostics'), value_type=bool
                     ),
                     'max_goals': ParameterValue(
                         LaunchConfiguration('max_goals'), value_type=int

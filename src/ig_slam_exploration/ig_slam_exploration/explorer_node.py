@@ -88,6 +88,8 @@ class ExplorerNode(Node):
         self.declare_parameter('path_endpoint_tolerance_m', 0.55)
         self.declare_parameter('planning_timeout_sec', 10.0)
         self.declare_parameter('max_goals', 0)
+        self._frontier_diagnostics = self.declare_parameter('frontier_diagnostics', False).value
+        self._endpoint_distances: dict[int, float] = {}
 
         policy_param = self.get_parameter('policy').get_parameter_value().string_value
         self._policy_name = policy_param or str(exp_cfg.get('policy', 'temporary_goal'))
@@ -410,10 +412,20 @@ class ExplorerNode(Node):
         ctx = self._build_context(map_snap, robot_pose, now)
 
         if self._policy_spec.candidate_generator is not None:
+            if self._frontier_diagnostics:
+                ctx.frontier_stats = {}
+                self._endpoint_distances.clear()
             t0 = time.perf_counter()
             candidates = self._policy_spec.candidate_generator(ctx)
             gen_ms = (time.perf_counter() - t0) * 1000.0
             candidates = [c for c in candidates if not ctx.is_blacklisted(c.x, c.y)]
+            if self._frontier_diagnostics:
+                stamp = map_snap.header.stamp
+                stats = ' '.join(f'{k}={v}' for k, v in ctx.frontier_stats.items())
+                self.get_logger().info(
+                    f'Frontiers map={stamp.sec}.{stamp.nanosec:09d} {stats} '
+                    f'generated={len(candidates)}' + ('' if candidates else ' reachable=0')
+                )
             if not candidates:
                 self._record_empty_round(now, 'no_frontiers_remaining')
                 return
@@ -478,6 +490,12 @@ class ExplorerNode(Node):
             self._pending_goal.y,
             self._path_endpoint_tol,
         )
+        if self._frontier_diagnostics and self._state == 'EVALUATING_CANDIDATES' and outcome == 'valid':
+            # Candidate objects remain alive through selection. Measure from the same
+            # map-frame robot pose used to generate the candidates.
+            rx, ry, _ = self._eval_robot_pose
+            end = poses[-1].pose.position
+            self._endpoint_distances[id(self._pending_goal)] = math.hypot(end.x - rx, end.y - ry)
         self._handle_plan_outcome(outcome, path_len)
 
     def _check_planning_timeout(self, now: float) -> None:
@@ -528,6 +546,8 @@ class ExplorerNode(Node):
             self._send_plan_request(self._eval_queue.pop(0), now)
             return
 
+        if self._frontier_diagnostics:
+            self.get_logger().info(f'Frontiers reachable={len(self._eval_reachable)}')
         if not self._eval_reachable:
             self._record_empty_round(now, 'no_frontiers_remaining')
             return
@@ -545,6 +565,15 @@ class ExplorerNode(Node):
             self._record_empty_round(now, 'no_frontiers_remaining')
             return
 
+        if self._frontier_diagnostics:
+            rx, ry, _ = self._eval_robot_pose
+            distance = math.hypot(selected.x - rx, selected.y - ry)
+            endpoint = self._endpoint_distances.get(id(selected), math.nan)
+            self.get_logger().info(
+                f'Frontier goal=({selected.x:.4f}, {selected.y:.4f}) '
+                f'distance_m={distance:.4f} path_length_m={selected.path_length:.4f} '
+                f'endpoint_displacement_m={endpoint:.4f}'
+            )
         self._dispatch_navigation(selected, self._eval_gen_ms + select_ms, now)
 
     def _dispatch_navigation(self, candidate: Candidate, latency_ms: float, now: float) -> None:
