@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-numpy \
     python3-scipy \
     python3-pytest \
+    python3-skimage
     ros-jazzy-ros-gz \
     ros-jazzy-navigation2 \
     ros-jazzy-nav2-bringup \
