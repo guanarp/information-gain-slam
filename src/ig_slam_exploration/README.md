@@ -14,7 +14,9 @@ docker compose run --rm dev ros2 launch ig_slam_bringup base.launch.py headless:
 docker compose run --rm dev ros2 launch ig_slam_exploration explore.launch.py policy:=temporary_goal
 ```
 
-Optional overrides: `policy_seed:=42`, `experiment_duration_sec:=300.0`, `goal_timeout_sec:=45.0`, `max_goals:=0`.
+Choose `random_walk` for uniform local free cells, `random_frontier` for uniform reachable representatives, `nearest_frontier` for minimum planned length or `info_gain` for estimated unknown area per regularized path length. See [policy details](ig_slam_exploration/policies/README.md).
+
+Optional overrides: `policy_seed:=42`, `experiment_duration_sec:=300.0`, `goal_timeout_sec:=45.0`, `max_goals:=0`, `frontier_diagnostics:=false` (set `true` to log frontier generation and reachability diagnostics; omitting `policy` uses `experiment.yaml`, which defaults to `temporary_goal`).
 
 ## 2. Add a New Policy (2 Patterns)
 
@@ -46,7 +48,7 @@ def generate_frontier_candidates(ctx: ExplorationContext) -> List[Candidate]:
 
 def nearest_frontier_policy(ctx: ExplorationContext) -> Optional[Candidate]:
     # ExplorerNode already filtered blacklisted/unreachable candidates and filled c.path_length.
-    return min(ctx.candidates, key=lambda c: c.path_length)
+    return min(ctx.candidates, key=lambda c: c.path_length, default=None)
 
 POLICIES['nearest_frontier'] = PolicySpec(
     select_goal=nearest_frontier_policy,
@@ -63,21 +65,21 @@ POLICIES['nearest_frontier'] = PolicySpec(
 | `ctx.rng` | `np.random.Generator` seeded by `policy_seed` (use this, not global `random`) |
 | `ctx.is_blacklisted(x, y)` | `True` if `(x, y)` is near a recently failed goal |
 | `ctx.candidates` | Reachable `Candidate(x, y, yaw, path_length)` list (when `candidate_generator` is set) |
+| `ctx.frontier_stats` | Optional `dict` populated by `candidate_generator` when `frontier_diagnostics:=true` (`None` otherwise) |
 
 Useful helpers in [`grid_utils.py`](ig_slam_exploration/grid_utils.py): `grid_to_map(row, col, map_info)` and `map_to_grid(x, y, map_info)` (both handle cell centers and rotated map origins).
 
 ### Input & Return Expectations
 
 - **Guaranteed inputs:** `ctx.map_msg` is non-empty and `ctx.robot_pose` is valid in `map`. When `candidate_generator` is used, `ctx.candidates` passed to `select_goal` is guaranteed non-empty with `c.path_length` (`float`, meters) already populated.
-- **Return format:** Return `Candidate(x, y, yaw)` in the **`map` frame** (meters, radians; leave `path_length=None` — `ExplorerNode` fills it in).
+- **Return format:** Return `Candidate(x, y, yaw)` in the **`map` frame** (metres and radians). Direct goals omit path length. Candidate selectors preserve the planned metadata.
 - **Blacklist filtering:** In Pattern A (`candidate_generator=None`), check `ctx.is_blacklisted(x, y)` before returning a goal; in Pattern B, `ExplorerNode` filters blacklisted and unreachable candidates before calling `select_goal`.
-- **Empty results:** Return `None` (or `[]` from `candidate_generator`) when no valid goal exists; after 5 consecutive empty rounds `ExplorerNode` stops cleanly.
+- **Empty results:** Return `None` (or `[]` from `candidate_generator`) when no valid goal exists; after 5 consecutive empty rounds `ExplorerNode` stops cleanly (termination does not necessarily mean exploration is complete, e.g., remaining areas may be unreachable, blacklisted, or filtered out).
 
 ## 4. Good to Know
 
 - Do **not** subscribe to `/ground_truth/*`, create ROS nodes/ActionClients, or sleep inside a policy.
-- `latency_ms` in evaluation logs times `candidate_generator` + `select_goal` (use vectorized NumPy over `ctx.map_msg.data` so policies stay fast).
-- Return `None` when no valid destination exists; after 5 consecutive empty rounds `ExplorerNode` terminates cleanly.
+- `latency_ms` in evaluation logs times `candidate_generator` + `select_goal` only, excluding Nav2 planning and navigation (use vectorized NumPy over `ctx.map_msg.data` so policies stay fast).
 - Run unit tests anytime with:
   ```bash
   docker compose run --rm dev pytest src/ig_slam_exploration/test -v
