@@ -55,7 +55,7 @@ def bag_check(folder):
     return count
 
 
-def read_numeric(path, schema, start, end, notes):
+def read_numeric(path, schema, start, end, notes, resolution=None):
     with path.open() as f:
         check(f.readline().strip() == schema, f"{path.name} header")
         data = np.loadtxt(f, delimiter=",", comments=None, ndmin=2)
@@ -64,8 +64,10 @@ def read_numeric(path, schema, start, end, notes):
     t = data[:, 0]
     check(t[0] >= 0 and np.all(np.diff(t) >= 0), f"{path.name} clock reversal")
     if schema == METRICS:
+        check(resolution is not None and np.isfinite(resolution) and resolution > 0,
+              "invalid map resolution")
         check(np.all(data >= 0) and np.all(data[:, 2] == np.floor(data[:, 2])) and
-              np.allclose(data[:, 1], data[:, 2] * 0.05**2, atol=0.000051, rtol=0)
+              np.allclose(data[:, 1], data[:, 2] * resolution**2, atol=0.000051, rtol=0)
               and np.all(np.diff(data[:, 3]) >= 0), "inconsistent metrics")
     else:
         check(np.allclose(np.linalg.norm(data[:, 4:], axis=1), 1, atol=0.001),
@@ -192,7 +194,7 @@ def trial(name, manifest):
     if duration > budget + 3.2 or (nav["termination_reason"] == "time_budget_reached"
                                     and duration < budget - 1e-6):
         notes.append("duration inconsistent with configured budget and cancellation allowance")
-    m = read_numeric(folder / "metrics.csv", METRICS, start, end, notes)
+    m = read_numeric(folder / "metrics.csv", METRICS, start, end, notes, manifest["map_resolution"])
     g = read_numeric(folder / "ground_truth.csv", POSE, start, end, notes)
     read_numeric(folder / "estimated_trajectory.csv", POSE, start, end, notes)
     gt = distance(g)

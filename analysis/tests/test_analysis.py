@@ -81,9 +81,18 @@ def test_planar_path_and_early_hold():
 def test_strict_window(tmp_path):
     path = tmp_path / "metrics.csv"
     path.write_text(a.METRICS + "\n9,1,400,1\n10,3,1200,2\n11,2,800,5\n12,8,3200,8\n")
-    data = a.read_numeric(path, a.METRICS, 10, 11, [])
+    data = a.read_numeric(path, a.METRICS, 10, 11, [], 0.05)
     assert data[:, 1].tolist() == [3, 2]
     assert data[-1, 3] - data[0, 3] == 3
+
+
+def test_different_map_resolution(tmp_path):
+    path = tmp_path / "metrics.csv"
+    path.write_text(a.METRICS + "\n10,1,100,1\n11,2.5,250,2\n")
+    data = a.read_numeric(path, a.METRICS, 10, 11, [], 0.1)
+    assert data[:, 1].tolist() == [1, 2.5]
+    with pytest.raises(ValueError, match="inconsistent metrics"):
+        a.read_numeric(path, a.METRICS, 10, 11, [], 0.05)
 
 
 @pytest.mark.parametrize("bad", ["2,nan,400,2", "2,1,400", "0,1,400,2", "1,1,400,2"])
@@ -91,7 +100,7 @@ def test_malformed_metrics(tmp_path, bad):
     path = tmp_path / "metrics.csv"
     path.write_text(a.METRICS + "\n1,1,400,1\n" + bad + "\n")
     with pytest.raises(ValueError):
-        a.read_numeric(path, a.METRICS, 0, 3, [])
+        a.read_numeric(path, a.METRICS, 0, 3, [], 0.05)
 
 
 def test_missing_and_malformed_decisions(tmp_path):
