@@ -90,10 +90,26 @@ def test_image_orientation_and_extent(tmp_path, monkeypatch):
 
 def test_early_stop_and_late_clock():
     items = [grid(1),grid(2),grid(31.9),grid(35),grid(35.9,36.1),grid(37)]
-    selected = list(a.select(items,2,36))
+    selected = list(a.select(items,2,36,budget=300))
     assert [(key,t,m.stamp) for key,t,m in selected] == [
         ("first",2,2),("t030",32,31.9),("final",36,35)]
+    assert [(key,t,m.stamp) for key,t,m in a.select(items,2,36,budget=30)] == [
+        ("first",2,2),("final",36,35)]
     assert a.bracket(a.window(items,2,36),35.5)[1] is None
+
+
+def test_events_uniform_across_trials():
+    errors = np.array([
+        [10.0, 0.05, 5.0, np.nan],
+        [11.0, 0.10, 18.0, 0.2],
+        [12.0, 0.40, 12.0, 0.75],
+        [13.0, 0.25, 25.0, 0.6],
+    ])
+    assert list(a.events(errors)) == [
+        ("position_jump_1", 2),
+        ("position_jump_2", 3),
+        ("peak_yaw", 3),
+    ]
 
 
 def test_no_post_termination_substitute():

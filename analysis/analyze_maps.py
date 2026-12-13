@@ -112,7 +112,7 @@ def window(grids, start, end):
     return [m for m in grids if start <= m.stamp <= end and start <= m.clock <= end]
 
 
-def select(grids, start, end):
+def select(grids, start, end, budget=None):
     valid = window(grids, start, end)
     base.check(bool(valid), "no clock-supported maps inside exploration")
     base.check(all(a.stamp <= b.stamp and a.clock <= b.clock for a,b in zip(valid,valid[1:])),
@@ -120,7 +120,7 @@ def select(grids, start, end):
     yield "first", start, valid[0]
     for delta in range(30, int(np.ceil(end-start)), 30):
         requested = round(start+delta, 9)
-        if requested < end and delta < 300:
+        if requested < end and (budget is None or delta < budget):
             m = min(valid, key=lambda x: abs(x.stamp-requested))
             if abs(m.stamp-requested) <= 2:
                 yield f"t{delta:03d}", requested, m
@@ -242,13 +242,11 @@ def plot_maps(items, identity, start, times, est, truth, tag, event=None):
     plt.close(fig)
 
 
-def events(policy, seed, errors):
+def events(errors):
     # Use actual Part 2 extrema, not approximate times or expected errors.
-    if seed == 44 and policy in ("random_frontier", "nearest_frontier"):
-        for n,i in enumerate(np.flatnonzero(errors[:,3] > .5), 1):
-            yield f"position_jump_{n}", i
-    if policy == "info_gain" and seed in (43,44):
-        yield "peak_yaw", np.argmax(errors[:,2])
+    for n, i in enumerate(np.flatnonzero(errors[:, 3] > .5), 1):
+        yield f"position_jump_{n}", i
+    yield "peak_yaw", int(np.argmax(errors[:, 2]))
 
 
 def pose_record(index, times, est, truth, errors, prefix):
@@ -260,14 +258,16 @@ def pose_record(index, times, est, truth, errors, prefix):
     return {prefix+"_"+k:v for k,v in fields.items()}
 
 
-def analyze(name, poses, error_rows, align):
+def analyze(name, poses, error_rows, align, manifest):
     folder = base.ROOT/name
     nav, _ = base.decisions(folder / "decisions.csv")
     start,end = nav["start_s"],nav["end_s"]
     base.check(start == float(align["start_s"]) and end == float(align["end_s"]), "interval mismatch")
     policy, seed = align["policy"], int(align["seed"])
     identity = dict(policy=policy, seed=seed, run_dir=name)
-    metrics = base.read_numeric(folder/"metrics.csv", base.METRICS, start, end, [])
+    metrics = base.read_numeric(
+        folder / "metrics.csv", base.METRICS, start, end, [], manifest["map_resolution"]
+    )
     times = series(poses,"stamp_sec")[:,0]
     est = series(poses,"est_x_m est_y_m est_yaw_rad")
     truth = world_to_map(series(poses,"gt_x_m gt_y_m gt_yaw_rad"), align)
@@ -276,14 +276,15 @@ def analyze(name, poses, error_rows, align):
                "Part 2 timestamps disagree")
     grids = read_bag(folder/"bag")
     valid = window(grids, start, end)
-    selections = list(select(grids, start, end))
+    budget = manifest["exploration"]["experiment_duration_sec"]
+    selections = list(select(grids, start, end, budget))
     offsets = np.array([m.clock-m.stamp for m in valid])
     base.check(np.max(abs(offsets)) < 1, "map header and clock disagree by >= 1 s")
     late = [m for m in grids if start <= m.stamp <= end and m.clock>end]
     snapshots = [snapshot(m,key,target,start,metrics,identity) for key,target,m in selections]
     plot_maps([("Final",valid[-1])], identity,start,times,est,truth,"final")
     changes = []
-    for key,i in events(policy,seed,errors):
+    for key,i in events(errors):
         event = times[i]
         a,b = bracket(valid,event)
         record = dict(**identity,event=key,event_elapsed_s=event-start,
@@ -366,7 +367,7 @@ def main():
     summaries,snapshots,changes,failures = [],[],[],[]
     for name in manifest["runs"]:
         try:
-            summary,rows,delta = analyze(name,poses[name],errors[name],align[name][0])
+            summary,rows,delta = analyze(name,poses[name],errors[name],align[name][0],manifest)
         except (ValueError,RuntimeError,KeyError,IndexError,OSError) as exc:
             failures.append(f"{name}: {exc}")
             continue
@@ -442,16 +443,7 @@ def report(trials, snapshots, changes, failures):
                   for k in ("before_stamp_s","after_stamp_s","delta_m2")]
         lines.append(f"| {r['policy']} {r['seed']} | {r['event']} | {r['event_elapsed_s']:.2f} | "
                      + " | ".join(values)+" |")
-    lines += ["", "### Visual inspection of the formal recordings", "",
-              "- Random frontier 44 has parallel dark bands in the upper room. The shape and area "
-              "already changed one publication before the closest pair. See the extra context image.",
-              "- Nearest frontier 44 shows a narrower extent and doubled near-vertical bands after "
-              "the first jump. The last in-window map still shows parallel traces. No valid map "
-              "follows the second jump, so recovery of map geometry cannot be established.",
-              "- Information gain 43 and 44 show oblique traces near the lower room before and "
-              "after the yaw peaks. The nearest pairs do not show a new wall at either peak.",
-              "- Temporal proximity does not identify scan matching, loop closure or doorway effects.",
-              "", "## Reference limitation", "",
+    lines += ["", "## Reference limitation", "",
               "No verified reference raster was found. The house visual meshes and collision proxies "
               "differ and the bags lack a runtime house-geometry snapshot. The diagnostics measure "
               "observed area and changes in SLAM output only. See [methodology](../README.md#part-3--occupancy-maps)."]
