@@ -2,6 +2,7 @@
 """Launch Gazebo Harmonic simulation with TurtleBot3, ros_gz_bridge, and ground-truth pose."""
 
 import os
+import re
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -10,8 +11,10 @@ from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
     OpaqueFunction,
+    RegisterEventHandler,
 )
 from launch.conditions import UnlessCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -20,6 +23,19 @@ from ig_slam_bringup.experiment_config import (
     default_experiment_config_path,
     load_experiment_config,
 )
+
+
+def _gazebo_exit(event, context):
+    # Jazzy ros_gz_sim uses ExecuteProcess(name='gazebo') for server and GUI.
+    # Launch appends a numeric instance ID. Ignore unrelated exits (e.g. spawn).
+    if context.is_shutdown or not re.fullmatch(r'gazebo-\d+', event.process_name):
+        return
+    # LaunchService converts handler exceptions to a failed launch and a
+    # coordinated shutdown, even when a required process unexpectedly exits 0.
+    raise RuntimeError(
+        f'Required Gazebo process {event.process_name} exited unexpectedly '
+        f'(status {event.returncode})'
+    )
 
 
 def _launch_setup(context, *args, **kwargs):
@@ -62,13 +78,15 @@ def _launch_setup(context, *args, **kwargs):
         else f'-r -s -v2 {world_path}'
     )
 
+    # Replace the wrapper's unconditional Shutdown() with one shared guard.
+    gazebo_guard = RegisterEventHandler(OnProcessExit(on_exit=_gazebo_exit))
     gzserver = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_ros_gz, 'launch', 'gz_sim.launch.py')
         ),
         launch_arguments={
             'gz_args': gzserver_args,
-            'on_exit_shutdown': 'true',
+            'on_exit_shutdown': 'false',
         }.items(),
     )
 
@@ -79,7 +97,7 @@ def _launch_setup(context, *args, **kwargs):
         condition=UnlessCondition(headless),
         launch_arguments={
             'gz_args': '-g -v2',
-            'on_exit_shutdown': 'true',
+            'on_exit_shutdown': 'false',
         }.items(),
     )
 
@@ -137,6 +155,7 @@ def _launch_setup(context, *args, **kwargs):
 
     return [
         set_gz_resource_path,
+        gazebo_guard,
         gzserver,
         gzclient,
         robot_state_publisher,

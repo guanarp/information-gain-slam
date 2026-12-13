@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Trial performance and localization RMSE}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+Policy & Seed & Duration (s) & Final area (m$^2$) & Distance (m) & Efficiency (m$^2$/m) & Success (\%) & Initial ATE (m) & Whole ATE (m) & Initial yaw ($^\circ$) & 1 s translation (m) \\
+\midrule
+Random walk & 42 & 300.1 & 23.57 & 42.99 & 0.459 & 94.59 & 0.0267 & 0.0254 & 7.58 & 0.0331 \\
+Random walk & 43 & 300.0 & 12.77 & 49.23 & 0.182 & 97.73 & 0.0261 & 0.0248 & 8.25 & 0.0353 \\
+Random walk & 44 & 300.1 & 11.93 & 48.96 & 0.166 & 97.73 & 0.0246 & 0.0241 & 7.17 & 0.0383 \\
+Random frontier & 42 & 300.1 & 46.29 & 36.11 & 1.178 & 78.95 & 0.0743 & 0.0511 & 13.11 & 0.0276 \\
+Random frontier & 43 & 300.1 & 50.94 & 32.42 & 1.453 & 71.43 & 0.2821 & 0.0820 & 15.29 & 0.0333 \\
+Random frontier & 44 & 297.5 & 54.62 & 48.35 & 1.051 & 86.67 & 0.5492 & 0.5305 & 6.62 & 0.1473 \\
+Nearest frontier & 42 & 300.1 & 92.46 & 47.19 & 1.880 & 97.96 & 0.0861 & 0.0616 & 8.10 & 0.0324 \\
+Nearest frontier & 43 & 212.3 & 50.09 & 31.98 & 1.447 & 96.67 & 0.0989 & 0.0697 & 7.05 & 0.0246 \\
+Nearest frontier & 44 & 291.2 & 83.37 & 54.53 & 1.458 & 95.92 & 1.0120 & 0.8578 & 4.87 & 0.1517 \\
+Information gain & 42 & 300.1 & 87.71 & 55.92 & 1.502 & 100.00 & 0.0278 & 0.0272 & 5.09 & 0.0229 \\
+Information gain & 43 & 115.4 & 54.20 & 19.18 & 2.628 & 93.75 & 0.5522 & 0.4946 & 49.72 & 0.0358 \\
+Information gain & 44 & 189.5 & 55.79 & 19.03 & 2.735 & 91.30 & 0.3453 & 0.2301 & 28.79 & 0.0419 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

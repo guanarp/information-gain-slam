@@ -19,8 +19,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-numpy \
     python3-scipy \
     python3-pytest \
-    python3-skimage
+    python3-skimage \
+    python3-matplotlib \
+    python3-yaml \
     ros-jazzy-ros-gz \
+    ros-jazzy-ament-index-python \
+    ros-jazzy-nav2-common \
+    ros-jazzy-ros2bag \
+    ros-jazzy-rosbag2-py \
+    ros-jazzy-rosbag2-storage-mcap \
     ros-jazzy-navigation2 \
     ros-jazzy-nav2-bringup \
     ros-jazzy-slam-toolbox \

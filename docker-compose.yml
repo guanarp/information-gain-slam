@@ -1,5 +1,7 @@
 services:
   dev:
+    # Reap orphaned launch descendants after their immediate parents exit.
+    init: true
     build:
       context: .
       dockerfile: docker/Dockerfile
