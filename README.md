@@ -89,7 +89,9 @@ The 12 formal experiments ran at [benchmark-v1](https://github.com/guanarp/infor
 
 The seed controls policy sampling. Asynchronous sensor, simulation, SLAM and navigation behavior can vary. New trial numbers and results may differ. Keep the original manifest unchanged.
 
-**Reproduce the published numbers** with the archived dataset. Download `benchmark_raw_data.zip` from [Google Drive](https://drive.google.com/file/d/1-fmtWoPDqD0vRLX30ZkiLYv1qqLBNeKE/view?usp=sharing) into a separate submission checkout without existing `runs/` data. The archive contains `runs/` already. Its SHA-256 is `784b9fdf7d9125770150eb8a71ae3285ffbc7742b777b5f842096f5aabe9dfb2`.
+**Reproduce the published numbers** using the [benchmark-v1 GitHub Release](https://github.com/guanarp/information-gain-slam/releases/tag/benchmark-v1). Download [`benchmark_raw_data.zip`](https://github.com/guanarp/information-gain-slam/releases/download/benchmark-v1/benchmark_raw_data.zip) into the root of a separate submission checkout without existing `runs/` data. The archive already contains `runs/`. If GitHub is unavailable, use the [Google Drive backup mirror](https://drive.google.com/file/d/1-fmtWoPDqD0vRLX30ZkiLYv1qqLBNeKE/view?usp=sharing).
+
+Verify the archive from either source using the checkout’s `SHA256SUMS.txt`, also available as a [release asset](https://github.com/guanarp/information-gain-slam/releases/download/benchmark-v1/SHA256SUMS.txt). The archive’s SHA-256 is `784b9fdf7d9125770150eb8a71ae3285ffbc7742b777b5f842096f5aabe9dfb2`.
 
 ```bash
 sha256sum -c SHA256SUMS.txt && unzip -n benchmark_raw_data.zip
