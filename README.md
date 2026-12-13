@@ -153,6 +153,10 @@ In the second terminal play at normal speed, or use `--rate 0.5` for half speed.
 
 RViz uses the recorded `/clock` and `map` frame. Playback visualizes recorded messages without reconstructing Gazebo physics. Stop playback and RViz with Ctrl+C, then revoke temporary access with `xhost -SI:localuser:"$(id -un)"`.
 
+### Demonstration Videos
+
+The [demo-v1 release](https://github.com/guanarp/information-gain-slam/releases/tag/demo-v1) contains four RViz videos, one per policy. Each replays an original formal seed-42 benchmark recording at 2× speed, showing how the occupancy grid evolves as the robot navigates, alongside its estimated and ground-truth trajectories. No new simulations were run for these videos.
+
 ## Tests and troubleshooting
 
 ```bash
