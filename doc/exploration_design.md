@@ -1,8 +1,8 @@
 # Exploration Policy Design & Integration Notes
 
-Working reference for what remains in the project (per [`doc/proposal.pdf`](proposal.pdf)) and how to integrate the exploration policy with the existing `ig_slam_bringup` base stack.
+> Historical planning notes from the proposal stage. The four policies and evaluation are complete. Use the [submission guide](../README.md) for current commands and the [policy reference](../src/ig_slam_exploration/ig_slam_exploration/policies/README.md) for implemented behavior.
 
-## 1. Current Status
+## 1. Status at design time
 
 **Completed (`ig_slam_bringup`, `ig_slam_exploration`, `ig_slam_eval`):**
 - Dockerized ROS 2 Jazzy + Gazebo Harmonic environment (`docker/turtlebot3.env`, localhost-only CycloneDDS + `GZ_IP=127.0.0.1`).
@@ -14,7 +14,7 @@ Working reference for what remains in the project (per [`doc/proposal.pdf`](prop
 - Experiment data logger (`ig_slam_eval` / `eval_logger_node`).
 - End-to-end headless smoke test (`./scripts/run_smoke_test.sh`).
 
-## 2. Remaining Work
+## 2. Original work plan
 
 1. **Frontier Detection**
    - Implement `candidate_generator(ctx)` using `ctx.map_msg`: detect free cells and unknown cells, cluster connected frontier cells, filter out small/noisy clusters, and compute safe candidate(s) viewpoints considering Waffle Pi's `0.22 m` radius.
@@ -71,7 +71,7 @@ ig_slam_bringup (base.launch.py)                 ig_slam_exploration
 | Output (viz) | `/exploration/frontiers` | `visualization_msgs/msg/MarkerArray` — candidate frontiers & scores in RViz2 |
 | Eval Inputs | `/ground_truth/path`, `/ground_truth/distance_traveled` | Map-aligned reference trajectory and cumulative meters traveled |
 
-### Suggested Launch Workflow
+### Original proposed launch workflow (superseded)
 
 Keep policy selection parameterized so experiments are repeatable with one command:
 

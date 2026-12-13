@@ -4,17 +4,17 @@
 
 **You only write pure Python functions** that pick a goal `(x, y, yaw)`.
 
-## 1. Run It
+## 1. Run from the repository root
+
+Follow the [build instructions](../../README.md). Start one fresh run with a real policy.
 
 ```bash
-# Terminal 1: base simulation + SLAM + Nav2 (headless or GUI)
-docker compose run --rm dev ros2 launch ig_slam_bringup base.launch.py headless:=true use_rviz:=false
-
-# Terminal 2: run exploration (reads defaults from ig_slam_bringup/config/experiment.yaml)
-docker compose run --rm dev ros2 launch ig_slam_exploration explore.launch.py policy:=temporary_goal
+./scripts/run_experiment.sh --policy random_frontier --seed 101 --duration 60
 ```
 
-Optional overrides: `policy_seed:=42`, `experiment_duration_sec:=300.0`, `goal_timeout_sec:=45.0`, `max_goals:=0`.
+Choose `random_walk` for uniform local free cells, `random_frontier` for uniform reachable representatives, `nearest_frontier` for minimum planned length or `info_gain` for estimated unknown area per regularized path length. See [policy details](ig_slam_exploration/policies/README.md).
+
+For [manual launching](../../doc/manual_experiment.md), use matching logger and explorer overrides. The explorer also accepts `goal_timeout_sec:=45.0`, `max_goals:=0` (unlimited) and `frontier_diagnostics:=true`. Omitting the policy uses the development default `temporary_goal`.
 
 ## 2. Add a New Policy (2 Patterns)
 
@@ -46,7 +46,7 @@ def generate_frontier_candidates(ctx: ExplorationContext) -> List[Candidate]:
 
 def nearest_frontier_policy(ctx: ExplorationContext) -> Optional[Candidate]:
     # ExplorerNode already filtered blacklisted/unreachable candidates and filled c.path_length.
-    return min(ctx.candidates, key=lambda c: c.path_length)
+    return min(ctx.candidates, key=lambda c: c.path_length, default=None)
 
 POLICIES['nearest_frontier'] = PolicySpec(
     select_goal=nearest_frontier_policy,
@@ -69,7 +69,7 @@ Useful helpers in [`grid_utils.py`](ig_slam_exploration/grid_utils.py): `grid_to
 ### Input & Return Expectations
 
 - **Guaranteed inputs:** `ctx.map_msg` is non-empty and `ctx.robot_pose` is valid in `map`. When `candidate_generator` is used, `ctx.candidates` passed to `select_goal` is guaranteed non-empty with `c.path_length` (`float`, meters) already populated.
-- **Return format:** Return `Candidate(x, y, yaw)` in the **`map` frame** (meters, radians; leave `path_length=None` — `ExplorerNode` fills it in).
+- **Return format:** Return `Candidate(x, y, yaw)` in the **`map` frame** (metres and radians). Direct goals omit path length. Candidate selectors preserve the planned metadata.
 - **Blacklist filtering:** In Pattern A (`candidate_generator=None`), check `ctx.is_blacklisted(x, y)` before returning a goal; in Pattern B, `ExplorerNode` filters blacklisted and unreachable candidates before calling `select_goal`.
 - **Empty results:** Return `None` (or `[]` from `candidate_generator`) when no valid goal exists; after 5 consecutive empty rounds `ExplorerNode` stops cleanly.
 

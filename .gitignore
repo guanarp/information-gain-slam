@@ -22,3 +22,26 @@ runs/
 .DS_Store
 *.swp
 *~
+
+# Distribution copies and local validation
+/*.zip
+/benchmark_analysis_part*/
+/submission_review/
+/submission_smoke_runs*/
+/submission-smoke-*/
+/benchmark_replay.rviz
+
+# Local environments, tooling and credentials
+.venv/
+venv/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.env
+.env.local
+/.aws/
+/.codex/
+/.agents/
+/.ssh/
+/.secrets/

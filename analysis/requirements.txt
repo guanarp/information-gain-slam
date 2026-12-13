@@ -1,0 +1,5 @@
+# Offline analysis and tests (Python 3.10+). Part 3 also needs ROS 2 Jazzy.
+numpy
+PyYAML
+matplotlib>=3.6
+pytest
