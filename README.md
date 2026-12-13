@@ -111,6 +111,14 @@ analysis_run analysis/generate_figures.py
 
 Part 1 validates bag structure. Part 2 synchronizes poses. Part 3 decodes MCAP with ROS Jazzy bindings. Part 4 uses processed results and the original `runs/house_nearest_frontier_seed44_trial01/metrics.csv` for exact F11 logger timing. See [methodology](analysis/README.md) and [figure conventions](analysis/results/publication/README.md).
 
+### Fresh-clone reproducibility
+
+A fresh GitHub clone of submission commit [`38ad79e`](https://github.com/guanarp/information-gain-slam/commit/38ad79e) contained all 351 tracked files. After a no-cache Docker image rebuild, all three ROS packages built and all 166 tests passed without the raw dataset.
+
+**Offline reproduction.** We copied the archive from the original workspace, verified its SHA-256 and extracted 84 files across 12 formal trials, including 12 MCAP recordings. This validation did not test anonymous Google Drive access. All four analysis scripts completed, and **all 16 regenerated numerical CSVs matched the published checksums exactly**. We confirmed the presence of 131 occupancy map archives, 43 PNGs, 43 PDFs and 15 publication table files. Figure verification covered file counts only.
+
+**Live simulation.** A new random-frontier run (seed 501) passed exploration, CSV and MCAP structure checks. Stochastic reruns can produce different trajectories and results. Gazebo still required shutdown escalation, but the process group disappeared and no Docker containers remained.
+
 ## Results
 
 Three-trial means from the [exploration](analysis/results/policy_summary.csv) and [trajectory](analysis/results/trajectory_policy_summary.csv) summaries. Efficiency is net observed area divided by ground-truth travel. Latency excludes asynchronous planning and execution.
