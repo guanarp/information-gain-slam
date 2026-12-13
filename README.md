@@ -86,12 +86,23 @@ docker compose run --rm dev ros2 launch ig_slam_eval eval.launch.py
 docker compose run --rm dev ros2 launch ig_slam_exploration explore.launch.py
 ```
 
+For full four-terminal recording (`ros2 bag record`) and manual shutdown steps, see [`doc/manual_experiment.md`](doc/manual_experiment.md).
+
 Each trial creates a new non-overwriting directory under `runs/`:
 - `config.yaml`: Exact experimental configuration recorded for the trial (automatically updated with `/exploration/run_config` overrides from `explorer_node`).
 - `estimated_trajectory.csv`: `/slam/pose` samples (`stamp_sec,x,y,z,qx,qy,qz,qw`) with TF timestamps.
 - `ground_truth.csv`: `/ground_truth/pose` samples (`stamp_sec,x,y,z,qx,qy,qz,qw`) in Gazebo `world` frame, logged independently at its native rate.
 - `metrics.csv`: Periodic (`1 Hz`) observed map area (`m^2`, `known_cells`) and cumulative ground-truth distance (`m`).
 - `decisions.csv`: Timestamped `exploration_started`, `goal_selected` (with `latency_ms`), `nav_outcome`, and `terminated` (`termination_reason`) events.
+
+## Implemented Exploration Policies
+
+Four policies are implemented under `src/ig_slam_exploration/ig_slam_exploration/policies/` (see [`src/ig_slam_exploration/README.md`](src/ig_slam_exploration/README.md) and [`policies/README.md`](src/ig_slam_exploration/ig_slam_exploration/policies/README.md) for interface details):
+
+- `random_walk`: Uniformly samples non-blacklisted known free cells within `0.75–1.50 m` and `>= 0.25 m` known-obstacle clearance; Nav2 checks reachability afterward.
+- `random_frontier`: Uniformly samples among Nav2-reachable frontier representatives.
+- `nearest_frontier`: Selects the Nav2-reachable frontier representative with minimum planned path length.
+- `info_gain`: Maximizes unique unknown area along `360` rays up to `3.5 m` divided by `path_length + 0.1 m`.
 
 ## Implementing a New Exploration Policy
 
@@ -100,12 +111,32 @@ Policies live under `src/ig_slam_exploration/ig_slam_exploration/policies/` and 
 1. Implement `def my_policy(ctx: ExplorationContext) -> Optional[Candidate]:` in a module under `src/ig_slam_exploration/ig_slam_exploration/policies/`.
 2. Register it in `POLICIES` inside [`policy_interface.py`](src/ig_slam_exploration/ig_slam_exploration/policy_interface.py):
 
-## Remaining Work
+## Benchmark Dataset & Offline Analysis
 
-- **Exploration**: Frontier detection (`candidate_generator`) and policies (e.g., `random_walk`, `random_frontier`, `nearest_frontier`, `info_gain`).
-- **Evaluation contributor**: Batch experiment orchestration, SE(2)/SE(3) trajectory alignment between `estimated_trajectory.csv` and `ground_truth.csv`, metrics, comparison, and benchmark.
+The 12 formal house trials (three seeds `42, 43, 44` per policy) were recorded at [`benchmark-v1`](https://github.com/guanarp/information-gain-slam/tree/benchmark-v1) (`5317be0`) and are listed in [`analysis/benchmark_manifest.yaml`](analysis/benchmark_manifest.yaml).
 
-### Nice-to-Have Backlog
+- **Download**: [`benchmark_raw_data.zip`](https://github.com/guanarp/information-gain-slam/releases/download/benchmark-v1/benchmark_raw_data.zip) from the [benchmark-v1 GitHub Release](https://github.com/guanarp/information-gain-slam/releases/tag/benchmark-v1) (or the [Google Drive backup mirror](https://drive.google.com/file/d/1-fmtWoPDqD0vRLX30ZkiLYv1qqLBNeKE/view?usp=sharing)) into the repository root without existing `runs/` data.
+
+See [`analysis/README.md`](analysis/README.md) for the offline analysis pipeline, output files, and analysis test commands.
+
+## RViz Replay & Demonstration Videos
+
+After extracting a recorded run, replay its `/clock` and recorded topics in RViz using two terminals at the repository root (stop any live simulation first):
+
+```bash
+# Terminal 1: start RViz and wait for it to load
+xhost +SI:localuser:"$(id -un)"
+./scripts/replay_bag.sh runs/house_random_frontier_seed42_trial05 --rviz
+
+# Terminal 2: play the recorded bag (use --rate 0.5 for half speed)
+./scripts/replay_bag.sh runs/house_random_frontier_seed42_trial05 --rate 1
+```
+
+Stop playback and RViz with `Ctrl+C`, then revoke X11 access with `xhost -SI:localuser:"$(id -un)"`.
+
+The [demo-v1 release](https://github.com/guanarp/information-gain-slam/releases/tag/demo-v1) provides four RViz replay videos (one per policy from the seed-42 benchmark recordings at 2× speed).
+
+## Nice-to-Have Backlog
 
 1. Probabilistic raycasting that accounts for possible occlusion by unknown obstacles.
 2. Discounted multistep exploration planning inspired by Reinforcement Learning methods.
@@ -113,9 +144,14 @@ Policies live under `src/ig_slam_exploration/ig_slam_exploration/policies/` and 
 
 ## Acknowledgments
 
-AI coding assistance was used to help set up the base project infrastructure (Docker environment, Gazebo/ROS 2 bringup scaffolding, and configuration). The core active localization, frontier detection, and information-gain exploration policies are designed and implemented by the team.
+AI coding assistance was used to help set up the base project infrastructure (Docker environment, Gazebo/ROS 2 bringup scaffolding, and configuration). The core active localization, frontier detection, and information-gain exploration policies are designed and implemented by the team. -- Winston Chou (`wc2975`)
 
 ---
 I used AI coding assistance to help implement the shared exploration and evaluation infrastructure **orchestrators** after I defined the scope, architecture, and design requirements, while actively reviewing, modifying, cleaning up, and verifying the changes throughout.
 
 The exploration policies will be designed and implemented by hand under `src/ig_slam_exploration/ig_slam_exploration/policies/` -- Jose Rios (`jcr2237`).
+---
+I used AI coding assistance to help implement the experimental evaluation scripts after defining the experimental methodology, evaluation metrics, and design requirements, while actively reviewing the changes throughout development.
+
+The random walk and random frontier exploration policies, benchmark execution, comparative performance analysis, and interpretation of the localization and mapping results were done manually, along with preparation of the final report and demonstration materials.
+-- Matthew Sutanto (`mas2539`)
