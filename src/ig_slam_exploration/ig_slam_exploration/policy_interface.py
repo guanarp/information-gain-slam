@@ -12,6 +12,7 @@ from ig_slam_exploration.grid_utils import grid_to_map
 from ig_slam_exploration.policies.random_frontier import random_frontier_policy
 from ig_slam_exploration.policies.nearest_frontier import nearest_frontier
 from ig_slam_exploration.policies.information_gain import information_gain
+from ig_slam_exploration.policies.random_walk import random_walk_policy
 
 
 @dataclass
@@ -94,6 +95,9 @@ def temporary_goal_policy(ctx: ExplorationContext) -> Optional[Candidate]:
 
 POLICIES: Dict[str, PolicySpec] = {
     'temporary_goal': PolicySpec(select_goal=temporary_goal_policy),
+    'random_walk': PolicySpec(
+        select_goal=random_walk_policy,
+    ),
     'nearest_frontier': PolicySpec(
         select_goal=nearest_frontier,
         candidate_generator=generate_frontier_candidates,
@@ -102,7 +106,7 @@ POLICIES: Dict[str, PolicySpec] = {
         select_goal=random_frontier_policy,
         candidate_generator=generate_frontier_candidates,
     ),
-        'info_gain': PolicySpec(
+    'info_gain': PolicySpec(
         select_goal=information_gain,
         candidate_generator=generate_frontier_candidates,
     ),

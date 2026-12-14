@@ -1,0 +1,21 @@
+world: house
+map_resolution: 0.05
+initial_pose: {x: 1.0, y: 3.5, yaw: 0.0}
+exploration:
+  experiment_duration_sec: 300
+  goal_timeout_sec: 45
+  blacklist_radius_m: 0.5
+  blacklist_expiration_sec: 120
+runs:
+  - runs/house_random_walk_seed42_trial03
+  - runs/house_random_walk_seed43_trial02
+  - runs/house_random_walk_seed44_trial02
+  - runs/house_random_frontier_seed42_trial05
+  - runs/house_random_frontier_seed43_trial03
+  - runs/house_random_frontier_seed44_trial01
+  - runs/house_nearest_frontier_seed42_trial01
+  - runs/house_nearest_frontier_seed43_trial01
+  - runs/house_nearest_frontier_seed44_trial01
+  - runs/house_info_gain_seed42_trial02
+  - runs/house_info_gain_seed43_trial01
+  - runs/house_info_gain_seed44_trial01
