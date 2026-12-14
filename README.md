@@ -177,6 +177,7 @@ AI coding assistance was used to help set up the base project infrastructure (Do
 I used AI coding assistance to help implement the shared exploration and evaluation infrastructure **orchestrators** after I defined the scope, architecture, and design requirements, while actively reviewing, modifying, cleaning up, and verifying the changes throughout.
 
 The exploration policies will be designed and implemented by hand under `src/ig_slam_exploration/ig_slam_exploration/policies/` -- Jose Rios (`jcr2237`).
+
 ---
 I used AI coding assistance to help implement the experimental evaluation scripts after defining the experimental methodology, evaluation metrics, and design requirements, while actively reviewing the changes throughout development.
 
